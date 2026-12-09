@@ -212,6 +212,20 @@ header #hb{width:36px;height:36px;font-size:18px}
 
 /* Dropdown menus: always fit the screen and scroll */
 #ddm,#ddm2,#ddm3,#ddm4,#ddm5,#ddm6{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+
+/* Mobile lobby chat: bigger, usable popup */
+@media(max-width:900px){
+.shell .hc{left:10px!important;right:10px!important;width:auto!important;bottom:calc(var(--npbh,0px) + 70px + env(safe-area-inset-bottom))!important;height:min(560px,calc(100dvh - var(--npbh,0px) - 150px - env(safe-area-inset-bottom)))!important;max-height:none!important;min-height:300px;border-radius:18px;flex-direction:column}
+.shell .hc.pop{display:flex!important}
+.shell .hc .hch{flex:none;flex-wrap:nowrap;gap:8px;padding:10px 12px}
+.shell .hc .hch span{margin-left:auto;font-size:11px;white-space:nowrap}
+.shell .hc .hcx{margin-left:6px;font-size:20px;padding:4px 8px;flex:none}
+.shell .hc #hcf{flex:none;padding:8px 12px}
+.shell .hc .hq{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px 12px 8px;margin:0}
+.shell .hc .hq button{white-space:nowrap;flex:none}
+.shell .hc #hcm{flex:1 1 auto!important;height:auto!important;min-height:140px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.shell .hc .cm p{max-width:92%}
+}
 #tsort{flex:0 0 auto;background:var(--card);border:1px solid var(--ln);color:var(--tx);border-radius:99px;padding:10px 14px;font:600 13px Sora,system-ui,sans-serif;cursor:pointer}#tsort option{background:#1A0838;color:#FFF8F0}
 </style></head><body>
 <header><div class="brand"><div class="logo"><a class="lk" href="https://easylandx.github.io/miru/" aria-label="MIRU"><img class="mk" src="icon-192.png" alt="MIRU" width="56" height="56"></a><a class="lk" href="https://easylandx.github.io/miru/"><span id="tag"></span></a></div></div><nav id="nav"></nav><input id="q" type="search" autocomplete="off"><div class="hr" id="hr"><div class="sp" id="ses"><span id="sesA"></span><span id="sesB"></span></div><div class="ep" id="wal" role="button" tabindex="0"><div class="epl"><b id="epB">€0.00</b><small id="epR"></small><em id="epT"></em></div><button class="rd" id="epRd" type="button"></button></div><button class="gp" id="un" type="button"></button><button class="lg" id="cartb"></button><button class="lang-toggle" id="lg" type="button"><span class="flag" id="flagEN"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="8"/></svg></span><span class="flag" id="flagES"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg></span></button><button class="hbtn" id="hb" type="button">?</button></div></header>
