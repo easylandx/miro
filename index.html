@@ -209,6 +209,9 @@ header .hr{flex:0 0 auto;flex-wrap:nowrap;gap:8px;margin-left:auto}
 header .hr .lg{padding:7px 12px}
 header #hb{width:36px;height:36px;font-size:18px}
 }
+
+/* Dropdown menus: always fit the screen and scroll */
+#ddm,#ddm2,#ddm3,#ddm4,#ddm5,#ddm6{overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #tsort{flex:0 0 auto;background:var(--card);border:1px solid var(--ln);color:var(--tx);border-radius:99px;padding:10px 14px;font:600 13px Sora,system-ui,sans-serif;cursor:pointer}#tsort option{background:#1A0838;color:#FFF8F0}
 </style></head><body>
 <header><div class="brand"><div class="logo"><a class="lk" href="https://easylandx.github.io/miru/" aria-label="MIRU"><img class="mk" src="icon-192.png" alt="MIRU" width="56" height="56"></a><a class="lk" href="https://easylandx.github.io/miru/"><span id="tag"></span></a></div></div><nav id="nav"></nav><input id="q" type="search" autocomplete="off"><div class="hr" id="hr"><div class="sp" id="ses"><span id="sesA"></span><span id="sesB"></span></div><div class="ep" id="wal" role="button" tabindex="0"><div class="epl"><b id="epB">€0.00</b><small id="epR"></small><em id="epT"></em></div><button class="rd" id="epRd" type="button"></button></div><button class="gp" id="un" type="button"></button><button class="lg" id="cartb"></button><button class="lang-toggle" id="lg" type="button"><span class="flag" id="flagEN"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#C8102E" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#C8102E" stroke-width="8"/></svg></span><span class="flag" id="flagES"><svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#AA151B"/><rect y="10" width="60" height="20" fill="#F1BF00"/></svg></span></button><button class="hbtn" id="hb" type="button">?</button></div></header>
@@ -595,5 +598,12 @@ function waShare(f){if(!f)return;const q=String(f.t||"").replace(/[^\p{L}\p{N} .
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".wab");if(!b)return;e.stopPropagation();e.preventDefault();waShare(cat[b.dataset.wid]||trc[b.dataset.wid])},true);
 {const u=new URLSearchParams(location.search),q=(u.get("q")||"").replace(/[^\p{L}\p{N} .'-]/gu," ").trim().slice(0,60);if(q.length>1){if(u.get("s")==="a"){tab="archive";arc="all";nav();build();$("q").value=q;search()}else{trQ=q;tab="home";nav()}}}
 if(tab==="home")buildTr(bt);
+</script>
+<script>
+/* keep every dropdown inside the viewport so its bottom can be scrolled to */
+(function(){const fit=d=>{if(!d.classList.contains("on"))return;const t=d.getBoundingClientRect().top,h=(window.visualViewport?visualViewport.height:innerHeight);d.style.maxHeight=Math.max(160,h-t-16)+"px"};
+const ids=["ddm","ddm2","ddm3","ddm4","ddm5","ddm6"],seen=new Set();
+const hook=()=>ids.forEach(i=>{const d=document.getElementById(i);if(d&&!seen.has(i)){seen.add(i);new MutationObserver(()=>fit(d)).observe(d,{attributes:true,attributeFilter:["class"]})}});
+hook();new MutationObserver(hook).observe(document.body,{childList:true});addEventListener("resize",()=>ids.forEach(i=>{const d=document.getElementById(i);d&&fit(d)}))})();
 </script>
 </body></html>
