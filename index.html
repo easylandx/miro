@@ -281,7 +281,7 @@ setInterval(()=>{const v=$("v");if(!sess||$("po").classList.contains("on")===fal
 async function pulse(){const p=$("pu");let q;try{q=await post("/pulse",{title:cur.t})}catch{q={q:"How does this scene feel?",a:["Tense","Warm","Curious"]}}
  const m=Math.random()<.5?1.5:2;p.innerHTML=`<div>${esc(q.q)}</div>`+q.a.map(a=>`<button class="btn g">${esc(a)}</button>`).join("");p.classList.add("on");
  const to=setTimeout(()=>p.classList.remove("on"),5000);p.querySelectorAll("button").forEach(b=>b.onclick=()=>{clearTimeout(to);p.classList.remove("on");sess.mult=m;sess.mx=Math.max(sess.mx,m);sess.pulses++;chime(1320);const x=$("pw");x.title=t("pq",{m})})}
-function close(){const v=$("v");v.pause();ytKill();document.body.classList.remove("playing");$("po").classList.remove("on");$("pu").classList.remove("on");sess=null}
+function close(keep){const v=$("v");v.pause();if(keep){$("pu").classList.remove("on");sess=null;return}ytKill();document.body.classList.remove("playing");$("po").classList.remove("on");$("pu").classList.remove("on");sess=null}
 $("px").onclick=close;
 document.addEventListener("visibilitychange",()=>{if(!sess)return;if(document.hidden){if(!sess.aud){sess.aud=1;sess.auto=1;$("pl").classList.add("aud")}}else if(sess.auto){sess.aud=0;sess.auto=0;$("pl").classList.remove("aud")}});
 $("v").onended=()=>endCur();
@@ -300,7 +300,7 @@ function npTick(){if(!sess||!document.body.classList.contains("playing"))return;
 function npToggle(){if(!sess)return;if(sess.yt&&window.ytP&&ytP.getPlayerState){ytP.getPlayerState()===1?ytP.pauseVideo():ytP.playVideo()}else{const v=$("v");v.paused?v.play().catch(()=>{}):v.pause()}setTimeout(npTick,120)}
 function npSeekTo(x){if(!sess)return;if(sess.yt&&window.ytP&&ytP.seekTo)ytP.seekTo(x,true);else{try{$("v").currentTime=x}catch{}}}
 function npNav(d){if(!sess)return;const f=sess.f;let n;if(f.tr){n=trList[trList.findIndex(x=>x.id===f.id)+d]}else if(d<0){const id=hist[hist.length-2];n=cat[id]||trc[id];if(n)hist.length=Math.max(0,hist.length-2)}else{const a=Object.values(cat).filter(x=>x.id!==f.id);n=a[Math.floor(Math.random()*a.length)]}
- if(!n){if(d<0)npSeekTo(0);return}close();play(n.id,1)}
+ if(!n){if(d<0)npSeekTo(0);return}close(1);play(n.id,1)}
 $("npPlay").onclick=npToggle;$("npPrev").onclick=()=>npNav(-1);$("npNext").onclick=()=>npNav(1);
 $("npWa").onclick=()=>{if(sess)waShare(sess.f)};
 $("npl").onclick=()=>scrollTo({top:0,behavior:"smooth"});
@@ -483,16 +483,23 @@ let ytReady;function ytApi(){return ytReady||(ytReady=new Promise((ok,no)=>{if(w
 function ytKill(){try{if(window.ytP&&ytP.destroy)ytP.destroy()}catch{}window.ytP=null;const w=$("ytw");w.style.display="none";w.innerHTML="";$("v").style.display=""}
 async function playYT(f){const sc=sess;if(f.pl){f.ki=0;return ytStart(f)}if(!f.keys)f.keys=await trKeys(f);if(sess!==sc||!sess)return;f.ki=0;if(!f.keys.length)return skipTr(f,L("No trailer available","Sin tráiler disponible"));ytStart(f)}
 async function ytStart(f){try{await ytApi()}catch{return skipTr(f,L("YouTube unavailable","YouTube no disponible"))}
- if(!sess||sess.f!==f)return;const w=$("ytw");$("v").pause();$("v").style.display="none";w.style.display="block";w.innerHTML='<div id="ytp"></div>';sess.yt=1;sess.yp=0;f.er=0;
+ if(!sess||sess.f!==f)return;const w=$("ytw");$("v").pause();$("v").style.display="none";w.style.display="block";sess.yt=1;sess.yp=0;f.er=0;
+ const cur=()=>sess&&sess.yt?sess.f:null;
+ if(window.ytP&&ytP.__ok&&ytP.loadVideoById){try{if(f.pl)ytP.loadPlaylist({list:f.pl,listType:"playlist",index:0});else ytP.loadVideoById(f.keys[f.ki]);ytArm(f);return}catch{try{ytP.destroy()}catch{}window.ytP=null}}
+ w.innerHTML='<div id="ytp"></div>';
  const pv={autoplay:1,playsinline:1,rel:0,modestbranding:1};if(/^https?:$/.test(location.protocol))pv.origin=location.origin;
- window.ytP=new YT.Player("ytp",{width:"100%",height:"100%",videoId:f.pl?undefined:f.keys[f.ki],playerVars:f.pl?{...pv,listType:"playlist",list:f.pl}:pv,events:{onReady:e=>e.target.playVideo(),
-  onStateChange:e=>{if(!sess||sess.f!==f)return;if(e.data===1)sess.yp=1;else if(e.data===2)sess.yp=0;else if(e.data===0){sess.yp=0;if(f.pl){try{if(ytP.getPlaylistIndex()>=(ytP.getPlaylist()||[]).length-1)endCur()}catch{}}else endCur()}},
-  onError:e=>{if(!sess||sess.f!==f)return;sess.yp=0;if(f.pl&&(f.er=(f.er||0)+1)<=6){try{window.ytP.nextVideo()}catch{}return}if(f.ki+1<f.keys.length){f.ki++;window.ytP.loadVideoById(f.keys[f.ki])}else ytBlocked(f,e&&e.data)}}})}
+ window.ytP=new YT.Player("ytp",{width:"100%",height:"100%",videoId:f.pl?undefined:f.keys[f.ki],playerVars:f.pl?{...pv,listType:"playlist",list:f.pl}:pv,events:{onReady:e=>{e.target.__ok=1;e.target.playVideo();ytArm(f)},
+  onStateChange:e=>{const f=cur();if(!f)return;if(e.data===1)sess.yp=1;else if(e.data===2)sess.yp=0;else if(e.data===0){sess.yp=0;if(f.pl){try{if(ytP.getPlaylistIndex()>=(ytP.getPlaylist()||[]).length-1)endCur()}catch{}}else endCur()}},
+  onError:e=>{const f=cur();if(!f)return;sess.yp=0;if(f.pl&&(f.er=(f.er||0)+1)<=6){try{window.ytP.nextVideo()}catch{}return}if(f.ki+1<f.keys.length){f.ki++;window.ytP.loadVideoById(f.keys[f.ki])}else ytBlocked(f,e&&e.data)}}})}
+/* Phones block unmuted autoplay without a tap: if the trailer has not started, retry muted (tap the speaker to unmute) */
+function ytArm(f){const sc=sess;setTimeout(()=>{if(!sess||sess!==sc||sess.f!==f||sess.yp||!window.ytP||!ytP.mute)return;try{const st=ytP.getPlayerState();if(st===1||st===3)return;ytP.mute();ytP.playVideo()}catch{}},2500)}
+/* load the YouTube API early so the first tap on a card can start playback right away */
+setTimeout(()=>{ytApi().catch(()=>{})},1500);
 function ytBlocked(f,code){try{if(window.ytP&&ytP.destroy)ytP.destroy()}catch{}window.ytP=null;const w=$("ytw"),k=f.keys[f.ki]||f.keys[0],n=trList[trList.findIndex(x=>x.id===f.id)+1];w.style.display="block";
  w.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center"><p style="color:#E4D9F7;font-size:13px">${L("YouTube blocks embedding for this trailer","YouTube bloquea la reproducción incrustada de este tráiler")} (${code||"?"})</p><div><a class="btn r" target="_blank" rel="noopener" href="${f.pl?"https://www.youtube.com/playlist?list="+esc(f.pl):"https://www.youtube.com/watch?v="+esc(k)}" style="display:inline-block;text-decoration:none">▶ ${L("Watch on YouTube","Ver en YouTube")}</a>${n?`<button class="btn d" id="ynx">${L("Next trailer","Siguiente")}</button>`:""}</div></div>`;
- const b=$("ynx");if(b)b.onclick=()=>{close();play(n.id,1)}}
-function skipTr(f,msg){if(!sess||sess.f!==f)return;$("pt").textContent=f.t+" — "+msg;setTimeout(()=>{if(!sess||sess.f!==f)return;const n=trList[trList.findIndex(x=>x.id===f.id)+1];close();if(n)play(n.id,1)},1800)}
-function endCur(){if(!sess)return;const f=sess.f;add(f.pay,"bounty");chime(988);if(f.tr){const n=trList[trList.findIndex(x=>x.id===f.id)+1];close();if(n)play(n.id,1);return}slip(f)}
+ const b=$("ynx");if(b)b.onclick=()=>{close(1);play(n.id,1)}}
+function skipTr(f,msg){if(!sess||sess.f!==f)return;$("pt").textContent=f.t+" — "+msg;setTimeout(()=>{if(!sess||sess.f!==f)return;const n=trList[trList.findIndex(x=>x.id===f.id)+1];close(1);if(n)play(n.id,1)},1800)}
+function endCur(){if(!sess)return;const f=sess.f;add(f.pay,"bounty");chime(988);if(f.tr){const n=trList[trList.findIndex(x=>x.id===f.id)+1];close(1);if(n)play(n.id,1);return}slip(f)}
 /* --- Studios & channels (test them, then filter) --- */
 let stNote="",stErr="";const stOf=k=>k==="stall"?["stall",L("All studios","Todos los estudios"),null]:STU.find(s=>s[0]===k);
 async function coIds(names){S.co=S.co||{};const out=[];for(const n of names){if(S.co[n]==null){try{const j=await tm("/search/company",{query:n}),rs=j.results||[],lo=n.toLowerCase(),h=rs.find(r=>(r.name||"").toLowerCase()===lo)||rs.find(r=>(r.name||"").toLowerCase().startsWith(lo));S.co[n]=h?h.id:0;save()}catch(e){if(e==="auth")throw e;continue}}if(S.co[n])out.push(S.co[n])}return out}
