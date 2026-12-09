@@ -241,20 +241,24 @@ function rCookie(){try{const m=document.cookie.split("; ").find(x=>x.startsWith(
 const idb=()=>new Promise((ok,no)=>{try{const r=indexedDB.open("miru-db",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
 async function wIdbPut(){try{const d=await idb();d.transaction("kv","readwrite").objectStore("kv").put(wsnap(),WK);d.close&&setTimeout(()=>d.close(),500)}catch{}}
 async function wIdbGet(){try{const d=await idb();return await new Promise(ok=>{const q=d.transaction("kv").objectStore("kv").get(WK);q.onsuccess=()=>{ok(q.result||null);d.close()};q.onerror=()=>ok(null)})}catch{return null}}
-const save=()=>{S.ts=Date.now();try{localStorage.setItem("miro",JSON.stringify(S))}catch{}wCookie();wIdbPut()};
-const flushW=()=>{try{hdrWal()}catch{}save()};
+const ts0=S.ts||0;let wReady=false,wLast=0;
+function wSync(){if(S.tot==null)S.tot=S.bal;if(S.last==null)S.last=S.bal;const d=S.bal-S.last;if(d>0)S.tot+=d;S.last=S.bal}
+const save=force=>{wSync();S.ts=Date.now();try{localStorage.setItem("miro",JSON.stringify(S))}catch{}const n=Date.now();if(wReady&&(force||n-wLast>4000)){wLast=n;wCookie();wIdbPut()}};
+setTimeout(()=>{wReady=true},4000);
+const flushW=()=>{save(1)};
 addEventListener("pagehide",flushW);addEventListener("beforeunload",flushW);document.addEventListener("visibilitychange",()=>{if(document.hidden)flushW()});
 (async()=>{try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch{}
- const bs=[rCookie(),await wIdbGet()].filter(Boolean);if(!bs.length)return;let ch=0;
- for(const b of bs){if(b.t>(S.tot==null?0:S.tot)){S.tot=b.t;ch=1}if(b.m>S.min){S.min=b.m;ch=1}}
- const fr=bs.reduce((a,b)=>b.ts>a.ts?b:a);if(fr.ts>(S.ts||0)&&Math.abs(fr.b-S.bal)>1e-9){S.bal=fr.b;S.last=fr.b;ch=1}
- if(ch){save();try{wal()}catch{}}})();
+ const bs=[rCookie(),await wIdbGet()].filter(Boolean);if(!bs.length){wReady=true;save(1);return}let ch=0;
+ for(const b of bs){if(b.t>(S.tot==null?S.bal:S.tot)){S.tot=b.t;ch=1}if(b.m>S.min){S.min=b.m;ch=1}}
+ const fr=bs.reduce((a,b)=>b.ts>a.ts?b:a);if(fr.ts>ts0&&Math.abs(fr.b-S.bal)>1e-9){S.bal=fr.b;S.last=fr.b;ch=1}
+ wReady=true;save(1);try{wal()}catch{}})();
+addEventListener("storage",e=>{if(e.key!=="miro"||!e.newValue)return;try{const o=JSON.parse(e.newValue);if(o.tot>(S.tot||0))S.tot=o.tot;if(o.min>S.min)S.min=o.min;if(!(sess&&sess.sec>0)&&o.ts>(S.ts||0)){S.bal=o.bal;S.last=o.bal;S.ts=o.ts}wal()}catch{}});
 const eur=n=>"€"+n.toFixed(2),esc=s=>String(s||"").replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]));
 const day=new Date().toISOString().slice(0,10);if(!S.days.includes(day)){S.days.push(day);save()}
 let ac;function chime(f=880){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.35);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.4)}catch{}}
 function add(x,why){S.bal+=x;if(sess&&why)sess.log[why]=(sess.log[why]||0)+x;save();wal()}
 let hsec=0;const hfmt=x=>{x=Math.max(0,Math.floor(x||0));const h=Math.floor(x/3600),m=Math.floor(x%3600/60),r=x%60,p=n=>String(n).padStart(2,"0");return h?h+":"+p(m)+":"+p(r):m+":"+p(r)};
-function hdrWal(){try{if(S.tot==null)S.tot=S.bal;if(S.last==null)S.last=S.bal;const d=S.bal-S.last;if(d>0)S.tot+=d;S.last=S.bal;const es=lang==="es",v=$("v"),pl=!!(sess&&(sess.yt?sess.yp:(!v.paused&&!v.ended))),rate=((sess&&sess.aud?AUD:RATE)*(sess?sess.mult:1)).toFixed(2);
+function hdrWal(){try{wSync();const es=lang==="es",v=$("v"),pl=!!(sess&&(sess.yt?sess.yp:(!v.paused&&!v.ended))),rate=((sess&&sess.aud?AUD:RATE)*(sess?sess.mult:1)).toFixed(2);
  $("epB").textContent=eur(S.bal);$("epR").textContent="+€"+rate+(es?" / min activo":" / min active");$("epT").textContent=(es?"Total ganado: ":"Total earned: ")+eur(S.tot);$("epRd").textContent="🎁";$("epRd").title=$("epRd").ariaLabel=es?"Canjear":"Redeem";
  $("sesA").textContent=(es?"Sesión: ":"Session: ")+hfmt(hsec);$("sesB").textContent=(es?"Tiempo total: ":"Total time: ")+hfmt(Math.round(S.min*60));$("wal").setAttribute("aria-label",(es?"Cartera ":"Wallet ")+eur(S.bal));return pl}catch{return false}}
 setInterval(()=>{if(hdrWal())hsec++;},1000);
@@ -290,7 +294,7 @@ async function play(id,auto){const f=cat[id]||trc[id];if(!f)return;cur=f;sess={f
  if(f.tr)trFocus(f.id);try{if(f.src){ytKill();v.src=f.src;v.play().catch(()=>{})}else if(f.tm){v.pause();await playYT(f)}else{ytKill();const j=await(await fetch(`https://archive.org/metadata/${id}`)).json();const fl=(j.files||[]).filter(x=>/\.(mp4|webm|ogv|m4v)$/i.test(x.name));fl.sort((a,b)=>(/\.mp4$/i.test(b.name)-/\.mp4$/i.test(a.name))||(a.size-b.size));
   if(!fl[0])throw 0;v.src=`https://archive.org/download/${id}/${encodeURIComponent(fl[0].name)}`;v.play().catch(()=>{})}}catch{$("pt").textContent=f.t+" — "+L("unavailable","no disponible")}
  hist.push(f.id);npId="";npTick()}
-setInterval(()=>{const v=$("v");if(!sess||$("po").classList.contains("on")===false||(sess.yt?!sess.yp:(v.paused||v.ended)))return;sess.sec++;const r=(sess.aud?AUD:RATE)*sess.mult/60;S.bal+=r;S.min+=1/60;sess.log.watch=(sess.log.watch||0)+r;if(sess.sec%3===0){save()}wal();
+setInterval(()=>{const v=$("v");if(!sess||$("po").classList.contains("on")===false||(sess.yt?!sess.yp:(v.paused||v.ended)))return;sess.sec++;const r=(sess.aud?AUD:RATE)*sess.mult/60;S.bal+=r;S.min+=1/60;sess.log.watch=(sess.log.watch||0)+r;save();wal();
  if(sess.sec>=sess.next){sess.next=sess.sec+PULSE[0]+Math.random()*(PULSE[1]-PULSE[0]);pulse()}},1000);
 async function pulse(){const p=$("pu");let q;try{q=await post("/pulse",{title:cur.t})}catch{q={q:"How does this scene feel?",a:["Tense","Warm","Curious"]}}
  const m=Math.random()<.5?1.5:2;p.innerHTML=`<div>${esc(q.q)}</div>`+q.a.map(a=>`<button class="btn g">${esc(a)}</button>`).join("");p.classList.add("on");
