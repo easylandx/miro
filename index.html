@@ -376,6 +376,10 @@ $("hcFab").onclick=()=>$("hc").classList.toggle("pop");
 $("epRd").onclick=e=>{e.stopPropagation();shop()};$("wal").onkeydown=e=>{if(e.key==="Enter"&&e.target===$("wal"))$("wal").click()};window.addEventListener("resize",()=>{try{hh()}catch{}});
 $("hb").onclick=()=>{$("hp2").innerHTML=HELP[lang];$("ho").classList.add("on");$("hx").onclick=()=>$("ho").classList.remove("on")};$("ho").onclick=e=>{if(e.target.id==="ho")$("ho").classList.remove("on")};
 $("fab").onclick=()=>{$("cb").classList.toggle("on");if(!$("cm").children.length)reg(say(t("hi")),()=>t("hi"))};
+/* Close the Concierge / Support window on any click outside it (capture phase, so menus that stop propagation also count) */
+{let inside=false;const mine=e=>!!(e.target.closest&&e.target.closest("#cb,#fab"));
+document.addEventListener("pointerdown",e=>{inside=mine(e)},true);
+document.addEventListener("click",e=>{if(!inside&&!mine(e))$("cb").classList.remove("on");inside=false},true)}
 const RE=[];const reg=(p,fn,i)=>{RE.push({p,fn,i});if(RE.length>400)RE.shift();return p};
 const say=(x,u)=>{const p=document.createElement("p");p.textContent=x;if(u)p.className="u";$("cm").append(p);$("cm").scrollTop=$("cm").scrollHeight;return p};let cm=[];["cm","sm","ll","hcm"].forEach(i=>{const e=document.getElementById(i);e&&new MutationObserver(()=>{e.scrollTop=e.scrollHeight}).observe(e,{childList:true,subtree:true,characterData:true})});
 $("cf").onsubmit=async e=>{e.preventDefault();const x=$("ci").value.trim();if(!x)return;$("ci").value="";say(x,1);cm.push({role:"user",content:x});const w=say("…");
